@@ -1,0 +1,33 @@
+# dsh-pi-tui-cost 的 bundle patch。
+#
+# 两行一起装：
+# 1) host 半区：读 llm-pi-ai 的 provider 配置与凭据 seam，查厂商官方余额 / 中转站
+#    额度，结果写到 $DSH_HOME/dsh-plugins/dsh-pi-tui-cost/billing.json（纯数字，
+#    不含 key）。它不依赖 magpie。
+# 2) client 半区：pi-tui 的 Client-local `./tui` 扩展要求 profile 里挂一行 Config
+#    carrier——id 必须是 `pi-tui-extcfg-` + sha256(包名) 前 32 位小写十六进制，
+#    name 固定 `@xmoon76/dsh-pi-tui/extension-config`，config.data 原样传给
+#    `./tui` 的 apply(ctx, config)。
+#
+# 底栏形态（宽度不够时逐级压缩）：
+#   `本轮 ¥0.064 · 会话 ¥0.15 · 余额 ¥12.8万`
+#   → `本轮¥0.064 会话¥0.15 余额¥12.8万` → `会话¥0.15 余额¥12.8万` → `余额¥12.8万`
+#
+# 单价解析顺序：config.prices / pricesFile → models.dev 目录 → 「未计价」。
+# 余额解析顺序：billing.json（官方 / 中转站）→ magpie 额度板（若在跑）。
+- insert:
+    - id: pi-tui-cost-host
+      name: '@netcatty/dsh-pi-tui-cost/host'
+      config:
+        balanceRefreshMs: 300000
+        timeoutMs: 8000
+    - id: pi-tui-extcfg-c058c9f66763cf4c38d314e8cf976259
+      name: '@xmoon76/dsh-pi-tui/extension-config'
+      config:
+        data:
+          maxCells: 48
+          pollMs: 2000
+          balance: true
+          # auto = 只在非 UTF-8、非现代终端时用纯 ASCII。终端确认 UTF-8（如 ghostty）
+          # 时显示中文；若复制出来的文本会在 GBK 环境里乱码，改 always。
+          ascii: never
